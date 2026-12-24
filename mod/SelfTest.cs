@@ -75,7 +75,7 @@ namespace SplitCrew
             bool kb = Environment.GetEnvironmentVariable("SPLITCREW_PART") == "K";
             Plugin.Stacked.ConfigFile.SaveOnConfigSet = false; Plugin.P1Keyboard.Value = kb;
             if (!kb) InputSystem.AddDevice<Gamepad>("TestPad2");
-            yield return new WaitForSecondsRealtime("LVRYOHMJIEGWZ".Contains(Environment.GetEnvironmentVariable("SPLITCREW_PART") ?? "-") ? 1 : 3);
+            yield return new WaitForSecondsRealtime("LVRYOHMJIEGWZQPX".Contains(Environment.GetEnvironmentVariable("SPLITCREW_PART") ?? "-") ? 1 : 3);
             yield return Shot("title");
             if (Environment.GetEnvironmentVariable("SPLITCREW_PART") == "S") { yield return Saves(); Finish("completed"); yield break; }
             if (Environment.GetEnvironmentVariable("SPLITCREW_PART") == "T") { yield return Three(); Finish("completed"); yield break; }
@@ -88,6 +88,8 @@ namespace SplitCrew
             if (part == "R") { yield return ReportPart(); Finish("completed"); yield break; }
             if (part == "G" || part == "W") { yield return Gallery(); Finish("completed"); yield break; }
             if (part == "Z") { yield return ZoomPart(); Finish("completed"); yield break; }
+            if (part == "Q") { yield return MotionPart(); Finish("completed"); yield break; }
+            if (part == "P" || part == "X") { yield return ShopPart(); Finish("completed"); yield break; }
             if (part == "H") { yield return HornPart(); Finish("completed"); yield break; }
             if (part == "M" || part == "J" || part == "I" || part == "E") { yield return PausePart(part == "J" || part == "E", part == "I" || part == "E"); Finish("completed"); yield break; }
             if (kb) { yield return Press(Pads.P2, GamepadButton.DpadDown); yield return new WaitForSecondsRealtime(0.4f); L("mode after using the controller on the title: " + AggroInputManager.mode); }
@@ -339,7 +341,7 @@ namespace SplitCrew
 
         System.Collections.Generic.List<GameObject> _quad; bool _solo;
         void LateUpdate()
-        { if (!Application.isFocused) _blind += Time.unscaledDeltaTime; _clock += Time.timeScale > 0 ? Time.deltaTime / Time.timeScale : Time.unscaledDeltaTime; if (_clockFrom == 0) { _clockFrom = Time.realtimeSinceStartup; _clock = 0; } if (!Front()) _behind += Time.unscaledDeltaTime;
+        { if (!Application.isFocused) _blind += Time.unscaledDeltaTime; _clock += Time.timeScale > .99f ? Time.deltaTime : Time.unscaledDeltaTime; if (_clockFrom == 0) { _clockFrom = Time.realtimeSinceStartup; _clock = 0; } if (!Front()) _behind += Time.unscaledDeltaTime;
             if (_quad == null && !_solo) return;
             var cams = Camera.allCameras.Where(c => c.targetTexture != null).ToArray();
             if (_solo) { foreach (var c in cams) c.rect = new Rect(0, 0, 1, 1); return; }

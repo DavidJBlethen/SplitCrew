@@ -6,4 +6,6 @@
 - Everybody can honk, in the parking lot too
 - Anyone can open the pause menu, and every controller works in it
 - The TipTap phone is off while others are playing
+- Everybody gets their own shop card in the Break Room
+- Steady picture rate while the screen is split
 - Name tags

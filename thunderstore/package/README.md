@@ -11,7 +11,7 @@ Local splitscreen for **two, three or four players** in one copy of Crashout Cre
 ## What you get
 
 - **2, 3 or 4 views** on one screen. Two and three players can split side by side or top and bottom; four players get a grid.
-- **Separate readouts:** each player has their own stress bar, turbo meter, hazard icons, order arrows and labels.
+- **Separate readouts:** each player has their own stress bar, turbo meter, hazard icons, order arrows, labels and shop card.
 - **A shared lobby:** everyone parks in the parking lot, picks a hat and color at the same time, and clocks in for themselves.
 - **Everyone counts:** a shift starts when everybody is in the Start Shift area, everybody votes on safety violations, and everybody is on the final report.
 - **Name tags** over the other forklifts, with names you can choose.
@@ -93,12 +93,16 @@ If the game doesn't see a controller, start it through Steam and turn on Steam I
 - Splitscreen works in Offline Play only. Hosted and joined games and the tutorial are unchanged, and you can't mix splitscreen and online players.
 - Don't use it together with other splitscreen mods such as CouchCrew. It hasn't been tested with mods that change the player limit.
 - More views need more graphics power. On an RTX 4070 laptop at 1080p, one player ran at about 148 fps, two at 119, three at 89 and four at 69.
+- While the screen is split, the mod keeps the picture rate steady, for example at 120, 80 or 60 per second on a 240 Hz screen. That looks smoother than a higher rate that jumps around. It only does so while the game's V-Sync option is on.
 - The game's automatic crash reports are off while the mod is installed, so mod problems don't end up with the developers.
 - Made for game version 1.3.7. A game update may break it.
 
 ## Settings
 
-Everything except name tags can be changed in the game. To turn name tags off, set `NameTags` to `false`. The settings are stored in `BepInEx/config/local.splitcrew.cfg`.
+Most settings can be changed in the game. Two are only in `BepInEx/config/local.splitcrew.cfg`:
+
+- `NameTags = false` turns the name tags off.
+- `SteadyPictures = false` shows as many pictures per second as possible instead of a steady rate.
 
 ## Reporting a problem
 

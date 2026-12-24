@@ -205,10 +205,10 @@ namespace SplitCrew
     // because the game only runs the ones it registered itself.
     static class Hud
     {
-        class Item { public int Slot; public Type Kind; public RectTransform T, Box; public Vector3 Home, Size, BoxSize; public bool Follows; public EntityBehaviourBase[] Parts; }
+        class Item { public int Slot; public Type Kind; public RectTransform T, Box; public Vector3 Home, Size, BoxSize; public float Hide; public ShopPanelUI Card; public bool Follows; public EntityBehaviourBase[] Parts; }
         static readonly List<Item> _items = new List<Item>();
         // The second group sits over things in the world; the game moves those itself.
-        static readonly Type[] Fixed = { typeof(NitroUI), typeof(PlayerStressUI) }, Following = { typeof(HazardIconManagerUI), typeof(HotkeyHintsUI), typeof(ShopItemUI) };
+        static readonly Type[] Fixed = { typeof(NitroUI), typeof(PlayerStressUI) }, Following = { typeof(HazardIconManagerUI), typeof(HotkeyHintsUI) }, Cards = { typeof(ShopPanelUI) };
 
         static readonly Action<EntityBehaviourBase>[] _start = Calls("OnInitializeBehaviour", "OnInitializeLateBehaviour", "OnEntityCreated", "OnEntityStart");
         static readonly Action<EntityBehaviourBase>[] _tick = Calls("OnUpdatePresentationEarly", "OnUpdatePresentation", "OnUpdatePresentationLate");
@@ -227,7 +227,7 @@ namespace SplitCrew
         {
             Off(slot);
             _items.RemoveAll(i => i.T == null);
-            foreach (var kind in Fixed.Concat(Following))
+            foreach (var kind in Fixed.Concat(Following).Concat(Cards))
             {
                 var orig = _items.FirstOrDefault(i => i.Slot == 0 && i.Kind == kind && i.T != null);
                 if (orig == null)
@@ -238,10 +238,10 @@ namespace SplitCrew
                     orig = Make(0, kind, (RectTransform)ui.transform);
                 }
                 var copy = (RectTransform)UnityEngine.Object.Instantiate(orig.T.gameObject, orig.T.parent).transform;
-                copy.name = orig.T.name + " (P" + (slot + 1) + ")";
+                copy.name = orig.T.name + " (P" + (slot + 1) + ")"; copy.SetSiblingIndex(orig.T.GetSiblingIndex() + 1);
                 Crew.Own(copy.gameObject, slot);
                 var item = Make(slot, kind, copy);
-                item.Home = orig.Home; item.Size = orig.Size; item.BoxSize = orig.BoxSize;
+                item.Home = orig.Home; item.Size = orig.Size; item.BoxSize = orig.BoxSize; item.Hide = orig.Hide;
                 Begin(item);
             }
             Place();
@@ -252,6 +252,7 @@ namespace SplitCrew
             var it = new Item { Slot = slot, Kind = kind, T = t, Home = t.localPosition, Size = t.localScale, Follows = Following.Contains(kind) };
             var box = it.Follows ? Get(t.GetComponent(kind), "container") as RectTransform : null;
             if (box != null && box.IsChildOf(t)) { it.Box = box; it.BoxSize = box.localScale; }
+            it.Card = t.GetComponent<ShopPanelUI>(); if (it.Card != null) it.Hide = (float)Get(it.Card, "hideOffset");
             _items.Add(it); return it;
         }
 
@@ -289,6 +290,7 @@ namespace SplitCrew
             foreach (var p in it.Parts)
             {
                 if (p is EaseUI && (bool)Get(p, "startHidden")) { Set(p, "visible", false); Set(p, "transitioning", false); Set(p, "show", false); }
+                if (p is ShopPanelUI) foreach (var f in new[] { "shouldDisplay", "isTransitioning", "isVisible" }) Set(p, f, false);
                 if (p is NitroBarUI) { ((RectTransform)Get(p, "rect")).localScale = Vector3.one; ((Behaviour)Get(p, "flash")).enabled = false; }
             }
             Run(_start, it, true);
@@ -297,7 +299,9 @@ namespace SplitCrew
         // Every frame, after all cameras have moved.
         public static void Tick()
         {
+            ShopCards.Tick();
             foreach (var it in _items) if (it.Slot > 0 && it.T != null && it.T.gameObject.activeInHierarchy) Run(_tick, it, false);
+            foreach (var it in _items) if (it.Card != null && View.Slots.Count > 1 && View.Area[it.Slot].height < 1) ShopCards.Hold(it.Card);
         }
 
         // Corner readouts keep their distance to the nearest edges of their player's part of the screen.
@@ -311,8 +315,9 @@ namespace SplitCrew
                 var root = (RectTransform)it.T.GetComponentInParent<Canvas>().rootCanvas.transform;
                 it.T.localPosition = it.Home; it.T.localScale = it.Size;
                 // One picture for everybody (reports, votes): just player 1's, where the game has it.
-                if (!View.Split) { if (it.Slot > 0) it.T.localScale = Vector3.zero; continue; }
+                if (!View.Split) { if (it.Slot > 0) it.T.localScale = Vector3.zero; else if (it.Card != null) ShopCards.Hide(it.Card, it.Hide); continue; }
                 if (!View.Slots.Contains(it.Slot) || View.Slots.Count < 2) continue;
+                if (it.Card != null) { ShopCards.Place(it.Card, it.T, it.Size, it.Home, it.Hide, root, View.Area[it.Slot]); continue; }
                 Vector2 full = root.rect.size, mid = root.rect.center, at = (Vector2)Centre(root, it.T) - mid;
                 var a = View.Area[it.Slot];
                 it.T.localScale = it.Size * k;
@@ -321,6 +326,8 @@ namespace SplitCrew
                 it.T.localPosition += it.T.parent.InverseTransformVector(root.TransformVector(by));
             }
         }
+
+        public static ShopPanelUI Card(int slot) { foreach (var it in _items) if (it.Slot == slot && it.Card != null) return it.Card; return null; }
 
         static Vector3 Centre(Transform root, RectTransform t) { return root.InverseTransformPoint(t.TransformPoint(t.rect.center)); }
 
@@ -343,7 +350,7 @@ namespace SplitCrew
             {
                 if (it.T == null) continue;
                 if (it.Follows) { if (it.Box != null) it.Box.localScale = it.BoxSize; }
-                else { it.T.localPosition = it.Home; it.T.localScale = it.Size; }
+                else { it.T.localPosition = it.Home; it.T.localScale = it.Size; if (it.Card != null) ShopCards.Hide(it.Card, it.Hide); }
             }
             _items.Clear();
         }
@@ -365,7 +372,7 @@ namespace SplitCrew
         {
             Plugin.Harmony.Patch(AccessTools.DeclaredMethod(typeof(FloaterManagerUI), "UpdateFloaters"), new HarmonyMethod(typeof(Floaters), "Update"));
             // Everything else that asks where on the screen something is gets the answer for the player it is asking for.
-            foreach (var m in new[] { AccessTools.DeclaredMethod(typeof(HazardIconManagerUI), "OnUpdatePresentationLate"), AccessTools.DeclaredMethod(typeof(ShopItemUI), "OnUpdatePresentation"),
+            foreach (var m in new[] { AccessTools.DeclaredMethod(typeof(HazardIconManagerUI), "OnUpdatePresentationLate"),
                 AccessTools.DeclaredMethod(typeof(HotkeyHintsUI), "SetTargetPosition"), AccessTools.DeclaredMethod(typeof(NamePlateUI), "SetTargetPosition"),
                 AccessTools.DeclaredMethod(typeof(TransactionUI), "SetTargetPosition"), AccessTools.DeclaredMethod(typeof(Bees), "SetTargetPosition") })
                 if (m != null) Plugin.Harmony.Patch(m, new HarmonyMethod(typeof(Floaters), "Aim"), null, null, new HarmonyMethod(typeof(Floaters), "Unaim"), null);

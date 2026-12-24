@@ -478,6 +478,7 @@ namespace SplitCrew
         public bool In { get { return Alive || Parked; } }
         public GameObject Shape { get { return Go != null ? Go : Spot == null ? null : Spot.gameObject; } }
         public float LeaveHeld { get; private set; }
+        float _heldFrom;
         public string Name { get { var n = Plugin.Names[Slot].Value; return string.IsNullOrEmpty(n) ? "Player " + (Slot + 1) : n; } }
 
         public void Join() { Wanted = true; if (Lobby.Here) Park(); else Spawn(); }
@@ -523,7 +524,10 @@ namespace SplitCrew
         public void Tick()
         {
             var pad = Pads.Of[Slot];
-            LeaveHeld = In && pad != null && pad.startButton.isPressed && pad.selectButton.isPressed ? LeaveHeld + Time.unscaledDeltaTime : 0f;
+            // Counted in real time: the game's clock can lag behind on a busy computer.
+            bool held = In && pad != null && pad.startButton.isPressed && pad.selectButton.isPressed;
+            if (!held) _heldFrom = 0; else if (_heldFrom == 0) _heldFrom = Time.realtimeSinceStartup;
+            LeaveHeld = held ? Time.realtimeSinceStartup - _heldFrom : 0f;
             if (pad != null)
             {
                 if (LeaveHeld > 1f) Leave();

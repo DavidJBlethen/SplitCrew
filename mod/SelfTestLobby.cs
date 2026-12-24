@@ -239,7 +239,9 @@ namespace SplitCrew
                 Check("one stress bar while everybody shares the screen: " + Bars, !View.Split && Bars == 1);
                 Check("nobody has voted, " + n + " undecided", ui.undecidedPlayers.Count(i => i.gameObject.activeSelf) == n); yield return Shot("vote-open");
                 var m = AggroInputManager.input.ChoiceMenu; L("vote buttons: " + string.Join(" ", m.ChooseLeft.controls.Concat(m.ChooseRight.controls).Select(c => c.path).ToArray()));
-                yield return Tap(m.ChooseLeft.controls.First(c => c.device == Pads.P1)); yield return null;
+                yield return Tap(m.ChooseLeft.controls.First(c => c.device == Pads.P1));
+                // Player 1's vote goes through the game's network code, which takes a moment.
+                float by = Time.realtimeSinceStartup + .5f; do yield return null; while (pm.GetMyVote() != PlayersManager.VoteOption.A && Time.realtimeSinceStartup < by);
                 Check("player 1 voted for A, nobody else", pm.GetMyVote() == PlayersManager.VoteOption.A && Playing.Skip(1).All(s => Together.Vote(s) == PlayersManager.VoteOption.None));
                 yield return new WaitForSecondsRealtime(pm.proceedDuration + 0.5f); Check("player 1's vote alone does not decide", AggroInputManager.HasControl(ui) && pm.GetNormalizedVoteValue() == 0f);
                 for (int s = 1; s < n; s++) { var c = Pads.Input(s).ChoiceMenu.ChooseRight.controls.First(x => x.device == Pads.Of[s]); yield return Tap(c); yield return null; Check("player " + (s + 1) + " voted for B", Together.Vote(s) == PlayersManager.VoteOption.B); }

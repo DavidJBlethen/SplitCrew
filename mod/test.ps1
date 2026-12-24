@@ -10,11 +10,12 @@ if (-not [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($dll)).Conta
 if (@($Runs -split ',').Count -gt 2) { throw 'At most two parts at the same time.' }
 $real = Join-Path $env:USERPROFILE 'AppData\LocalLow\Aggro Crab\CrashoutCrew\saves'
 function Get-SaveState { (Get-ChildItem $real -Recurse -File -EA SilentlyContinue | Get-FileHash | % { "$($_.Path) $($_.Hash)" }) -join "`n" }
+$full = if ($env:SPLITCREW_FULL -eq '1') { '1' } else { '0' }
 $before = Get-SaveState; $env:SPLITCREW_TEST = '1'; $bad = $false
 $run = foreach ($x in $Runs -split ',') { if ($bad) { break }; $part, $n = $x -split ':'
   Remove-Item "$Game\splitcrew-test$part" -Recurse -Force -EA SilentlyContinue
   $env:SPLITCREW_PART = $part; $env:SPLITCREW_COUNT = $n
-  $proc = Start-Process "$Game\CrashoutCrew.exe" -ArgumentList '-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',"`"$Game\player$part.log`"" -WorkingDirectory $Game -PassThru
+  $proc = Start-Process "$Game\CrashoutCrew.exe" -ArgumentList '-screen-fullscreen',$full,'-screen-width',$(if ($full -eq '1') { '1920' } else { '1280' }),'-screen-height',$(if ($full -eq '1') { '1080' } else { '720' }),'-logFile',"`"$Game\player$part.log`"" -WorkingDirectory $Game -PassThru
   # The mod makes this folder as soon as it is running. Without it this would be a plain game on the real saves.
   $by = (Get-Date).AddSeconds(15); while (-not (Test-Path "$Game\splitcrew-test$part") -and (Get-Date) -lt $by) { Start-Sleep -Milliseconds 200 }
   if (-not (Test-Path "$Game\splitcrew-test$part")) { $proc.Kill(); $bad = $true; Write-Host "part $part started without the mod, stopped" }

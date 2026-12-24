@@ -37,7 +37,7 @@ namespace SplitCrew
         internal static ManualLogSource Log;
         internal static Plugin Instance;
         internal static Harmony Harmony;
-        internal static ConfigEntry<bool> Stacked, NameTags;
+        internal static ConfigEntry<bool> Stacked, NameTags, Steady;
         // Decided anew each time Offline Play is chosen, so not kept in the settings file.
         internal class Now<T> { public T Value; }
         // Player 1 uses keyboard and mouse. While nobody else is in, that only decides who Start belongs to.
@@ -53,6 +53,7 @@ namespace SplitCrew
             Log = Logger;
             Stacked = Config.Bind("View", "Stacked", false, "false = side by side, true = player 1 on top");
             NameTags = Config.Bind("View", "NameTags", true, "Show the other players' names over their forklifts");
+            Steady = Config.Bind("View", "SteadyPictures", true, "While the screen is split, show every picture equally long instead of as many as possible. Only with V-Sync on");
             for (int s = 1; s < Crew.Max; s++)
             {
                 string who = "Player" + (s + 1);
@@ -67,6 +68,7 @@ namespace SplitCrew
             UnityEngine.CrashReportHandler.CrashReportHandler.enableCaptureExceptions = false;
             CorePatches.Apply();
             Floaters.Apply();
+            ShopCards.Apply();
             Haze.Apply();
             Rumble.Apply();
             Difficulty.Apply();
@@ -83,7 +85,7 @@ namespace SplitCrew
 
         void Update()
         {
-            try { Lobby.Tick(); Pads.Tick(); Crew.Tick(); }
+            try { Lobby.Tick(); Pads.Tick(); Crew.Tick(); Pace.Tick(); }
             catch (Exception e) { Log.LogError(e); }
         }
     }
@@ -252,7 +254,6 @@ namespace SplitCrew
             Nearest(typeof(Cactus), "OnUpdateSimulation");
             var dmenu = typeof(VehicleController).Assembly.GetTypes().FirstOrDefault(t => t.Name == "DMenuSelector");
             if (dmenu != null) Nearest(dmenu, "OnUpdatePresentation");
-            Nearest(typeof(ShopHolder), "OnUpdatePresentationEarly");
             Nearest(typeof(TutorialTrigger), "OnUpdateSimulation");
         }
 
