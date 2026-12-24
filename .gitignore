@@ -1,0 +1,12 @@
+# Only what is named here belongs to the project. Everything else in this folder (save backups, downloads) stays out.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/mod/
+!/thunderstore/
+
+# Built files
+/mod/dist/
+/thunderstore/*.zip
+/thunderstore/package/BepInEx/

@@ -1,0 +1,9 @@
+{
+  "name": "SplitCrew",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/DavidJBlethen/SplitCrew",
+  "description": "Local splitscreen for 2 to 4 players on one PC. Choose Offline Play and press Start to join. Everyone gets their own forklift, view, stress bar and turbo meter, and picks a hat and color in a shared lobby. Keyboard + controllers.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2305"
+  ]
+}
