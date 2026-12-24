@@ -42,6 +42,10 @@ The test version plays the game by itself with simulated controllers and its own
 
 `Z:2,F:3` means part Z with two players and part F with three. The other parts are listed in the `Start` method of [`SelfTest.cs`](mod/SelfTest.cs).
 
+## License
+
+The code is under the [MIT license](LICENSE). Crashout Crew and its characters, which appear in the pictures, belong to Aggro Crab.
+
 ## Credits
 
 The code of this mod was written with AI (Claude, by Anthropic). Not affiliated with Aggro Crab.
